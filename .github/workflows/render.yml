@@ -1,0 +1,41 @@
+name: Renderizar video
+on: workflow_dispatch
+jobs:
+  parte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      matrix:
+        n: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: unzip -q projeto.zip && npm install --no-audit --no-fund && npx remotion browser ensure
+      - run: |
+          A=$(( ${{ matrix.n }} * 3271 / 20 ))
+          B=$(( (${{ matrix.n }} + 1) * 3271 / 20 - 1 ))
+          npx remotion render src/index.ts Final $(printf 'parte%02d.mp4' ${{ matrix.n }}) --props=projects/final/final.json --frames=$A-$B --scale=1.5 --muted --gl=swangle --timeout=180000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ matrix.n }}
+          path: parte*.mp4
+  juntar:
+    needs: parte
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: parte-*
+          merge-multiple: true
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          unzip -q projeto.zip public/audio/final.wav
+          for f in $(ls parte*.mp4 | sort); do echo "file '$f'"; done > lista.txt
+          ffmpeg -f concat -safe 0 -i lista.txt -i public/audio/final.wav -c:v copy -c:a aac -b:a 192k -shortest video_final.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-final
+          path: video_final.mp4
