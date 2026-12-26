@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - name: Prepare project
         run: |
-          unzip -q project.zip -d studio
+          unzip -q project2.zip -d studio
           cd studio
           npm ci
           npx remotion browser ensure
@@ -51,7 +51,7 @@ jobs:
       - name: Join parts and add audio
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-          unzip -q project.zip public/audio/liars_mix.wav
+          unzip -q project2.zip public/audio/liars_mix.wav
           for f in parts/part*.mp4; do echo "file '$PWD/$f'" >> list.txt; done
           ffmpeg -f concat -safe 0 -i list.txt -i public/audio/liars_mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k rain_liars.mp4
       - uses: actions/upload-artifact@v4
